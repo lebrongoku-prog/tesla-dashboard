@@ -755,7 +755,8 @@ function chartOptions(extra) {
   return Object.assign({
     responsive: true,
     maintainAspectRatio: false,
-    plugins: { legend: { display: false } }
+    plugins: { legend: { display: false } },
+    layout: { padding: { top: 10 } }      // Platz, damit Punkte am oberen Rand nicht abgeschnitten werden
   }, extra || {});
 }
 // Gestrichelte Durchschnittslinie, die in mehreren Diagrammen auftaucht
@@ -1503,7 +1504,11 @@ function renderCostPerChargeChart(charges) {
   const kwhValues = sessions.map(c => roundTo(c.kwh, 1));
   const avgCost = roundTo(average(costs), 2);
   const avgKwh = roundTo(average(kwhValues), 1);
-  const costAxisMax = Math.ceil((costs.length ? Math.max.apply(null, costs) : 10) * 1.25 / 5) * 5;
+  // Die kWh-Achse ist doppelt so hoch wie die CHF-Achse (so liegen die Teilstriche auf einer Höhe).
+  // Die CHF-Achse wird deshalb auch so hoch gewählt, dass die grösste kWh-Menge noch hineinpasst.
+  const maxCost = costs.length ? Math.max.apply(null, costs) : 10;
+  const maxKwh = kwhValues.length ? Math.max.apply(null, kwhValues) : 0;
+  const costAxisMax = Math.ceil(Math.max(maxCost * 1.25, maxKwh * 1.15 / 2) / 5) * 5;
 
   setHtml('chartCostSub', '<span style="color:' + CHART_COLORS.cost + '">' + sessions.length
     + ' Ladevorgänge · Ø CHF ' + formatChf(avgCost, 2) + ' / Ladung</span><span style="color:'

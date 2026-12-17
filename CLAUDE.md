@@ -132,6 +132,7 @@ Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase`
 - Eigenes `topLabelPlugin`: zeichnet Zahlen über Balken. `ds.topLabel = false` deaktiviert es pro Dataset. `ds.topLabelFmt(val, idx)` für custom Format.
 - Eigenes `tapToggleTooltipPlugin` (global registriert): Auf Touch schliesst ein zweites Tippen auf denselben Balken/Punkt oder auf eine leere Stelle das Tooltip; der nachgeschobene `click` wird dann verworfen. Ein Tippen ausserhalb der Diagramme schliesst alle Tooltips (`touchstart`-Listener auf `document`).
 - Linien-Diagramme: **keine Flächenfüllung** (`fill: false`), **keine Kurven** (`tension: 0`). Bewusste Design-Entscheidung.
+- **Nichts darf abgeschnitten werden** (Leonards Vorgabe): Keine festen Achsen-Maxima, die kleiner als die Daten sein können. In „Kosten pro Monat“ bei 1M ist die kWh-Achse = 2 × CHF-Achse (Teilstriche auf gleicher Höhe); die CHF-Achse wird deshalb so hoch gewählt, dass auch die grösste kWh-Menge passt. `chartOptions` gibt standardmässig 10px Abstand oben, damit Punkte am Rand ganz sichtbar sind; Balken-Diagramme mit Zahlen darüber nutzen 22px.
 
 ## UI- und Namens-Konventionen
 
