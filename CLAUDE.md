@@ -130,6 +130,7 @@ Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase`
 
 - Chart.js 4.5.0 via CDN (SRI-Integrity gesetzt, nicht anfassen).
 - Eigenes `topLabelPlugin`: zeichnet Zahlen über Balken. `ds.topLabel = false` deaktiviert es pro Dataset. `ds.topLabelFmt(val, idx)` für custom Format.
+- Eigenes `tapToggleTooltipPlugin` (global registriert): Auf Touch schliesst ein zweites Tippen auf denselben Balken/Punkt oder auf eine leere Stelle das Tooltip; der nachgeschobene `click` wird dann verworfen. Ein Tippen ausserhalb der Diagramme schliesst alle Tooltips (`touchstart`-Listener auf `document`).
 - Linien-Diagramme: **keine Flächenfüllung** (`fill: false`), **keine Kurven** (`tension: 0`). Bewusste Design-Entscheidung.
 
 ## UI- und Namens-Konventionen
@@ -145,6 +146,7 @@ Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase`
 - **Tabelle:** Monatliche Gruppen abwechselnd weiß / hellblau via `.month-even` / `.month-odd` (Farben über `--row-even` / `--row-odd`). **Keine Borders** (wurde probiert und wieder verworfen). Die `.month-*`-Regeln müssen im CSS **nach** `tbody tr:hover` stehen — gleiche Spezifität, es entscheidet die Reihenfolge.
 - **KPI-Trend-Badges:** `.good` (grün, positive Entwicklung), `.bad` (rot), `.neutral` (grau). Semantik pro KPI: Ladevorgänge → up=good, Kosten & Ø Preis → down=good.
 - **Tooltips:** Kein Gedankenstrich als Trennlinie. Beträge vertikal untereinander ausgerichtet.
+- **KPI-Kacheln:** 3 nebeneinander, unter 900px 2, unter 640px (Handy hochkant) je eine Kachel pro Zeile.
 - **KPI-Zusatzinfos:** In derselben Zeile wie der Wert (via `.kpi-value-row`), NIE als separate Zeile oder eigene Kachel.
 - **Zeitfilter:** 1M/3M/6M/1J/Alle + dynamisch generierte Jahres-Buttons (aus `allData.year`).
 - **Bei 1M-Filter:** Die drei Reihe-2-Diagramme zeigen Einzelladevorgänge statt Monatswerte. Ladevorgänge-Chart wird zum Kalender-Overlay.

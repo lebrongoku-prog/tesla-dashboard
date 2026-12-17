@@ -201,6 +201,7 @@
   /* ── Kennzahlen-Kacheln ───────────────────────────────────────── */
   .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
   @media(max-width:900px){ .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media(max-width:640px){ .kpi-grid{grid-template-columns:minmax(0,1fr);} }
   .kpi-card { padding: 18px; display: flex; align-items: flex-start; gap: 14px; }
   .kpi-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
   .kpi-icon.blue { background: #eff6ff; }
@@ -788,6 +789,46 @@ const topLabelPlugin = {
   }
 };
 Chart.register(topLabelPlugin);
+
+// Touch: ein zweites Tippen auf denselben Balken/Punkt oder auf eine leere Stelle schliesst das Tooltip.
+// Der Klick, den das Handy nach dem Tippen nachschiebt, würde es sonst gleich wieder öffnen.
+function activeTooltipKey(chart) {
+  return chart.tooltip.getActiveElements().map(e => e.datasetIndex + ':' + e.index).join(',');
+}
+function hideTooltip(chart) {
+  chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+  chart.setActiveElements([]);
+  chart.update('none');
+}
+const tapToggleTooltipPlugin = {
+  id: 'tapToggleTooltip',
+  beforeEvent(chart, args) {
+    const type = args.event.native && args.event.native.type;
+    if (type === 'touchstart') {
+      chart.$tooltipBeforeTap = activeTooltipKey(chart);
+      chart.$tooltipClosedByTap = false;
+    } else if (chart.$tooltipClosedByTap && (type === 'click' || type === 'mousemove')) {
+      return false;
+    }
+  },
+  afterEvent(chart, args) {
+    const type = args.event.native && args.event.native.type;
+    if (type !== 'touchstart') return;
+    const key = activeTooltipKey(chart);
+    if (key === '' || key === chart.$tooltipBeforeTap) {
+      hideTooltip(chart);
+      chart.$tooltipClosedByTap = true;
+    }
+  }
+};
+Chart.register(tapToggleTooltipPlugin);
+
+// Touch ausserhalb der Diagramme schliesst alle offenen Tooltips
+document.addEventListener('touchstart', event => {
+  Object.values(charts).forEach(chart => {
+    if (event.target !== chart.canvas && chart.tooltip && chart.tooltip.getActiveElements().length) hideTooltip(chart);
+  });
+}, { passive: true });
 
 // ═══ Anmeldung ═════════════════════════════════════════════════════
 // Redirect-Flow statt Popup, damit es auch in Safari und auf dem iPhone funktioniert.
@@ -1435,7 +1476,7 @@ function renderChargeCountBars(charges) {
         { type: 'bar', data: counts, backgroundColor: colors.map(c => c.background), borderColor: colors.map(c => c.border),
           borderWidth: 1, borderRadius: 6, topLabel: true,
           topLabelFmt: (value, i) => highlighted[i] && value > 0 ? value : '', order: 2 },
-        averageLineDataset(avg, counts.length, CHART_COLORS.average)
+        averageLineDataset(avg, counts.length, CHART_COLORS.count)
       ]
     },
     options: chartOptions({
