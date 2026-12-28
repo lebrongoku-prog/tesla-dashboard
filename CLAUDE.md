@@ -26,8 +26,6 @@ Im Projektroot:
 | `CLAUDE.md` | Diese Datei | ✅ Ja |
 | `.gitignore` | Existiert | ✅ Ja |
 | `DASHBOARD_VORLAGE.md` | Persönliche Notizen/Vorlage von Leonard | ❌ Nein (siehe .gitignore) |
-| `CLAUDE-CODE-ONBOARDING.md` | Übergabe-Notizen, bewusst privat | ❌ Nein |
-| `Tesla-Web-Dashboard-Anleitung.docx` | Persönliche Anleitung | ❌ Nein |
 | `PWA-Icon-Briefing.md`, `PWA-Vollbild-Briefing.md` | Wiederverwendbare Prompt-Vorlagen für andere Projekte | ❌ Nein |
 | `.DS_Store` | macOS-Cruft | ❌ Nein |
 
@@ -36,9 +34,7 @@ Im Projektroot:
 ```
 .DS_Store
 DASHBOARD_VORLAGE.md
-Tesla-Web-Dashboard-Anleitung.docx
 PWA-*.md
-CLAUDE-CODE-ONBOARDING.md
 .claude/
 _test-*.html
 ```
@@ -152,7 +148,7 @@ Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase`
 - **KPI-Trend-Badges:** `.good` (grün, positive Entwicklung), `.bad` (rot), `.neutral` (grau). Semantik pro KPI: Ladevorgänge → up=good, Kosten & Ø Preis → down=good.
 - **Tooltips:** Kein Gedankenstrich als Trennlinie. Beträge vertikal untereinander ausgerichtet.
 - **KPI-Kacheln:** 3 nebeneinander, unter 900px 2, unter 640px (Handy hochkant) je eine Kachel pro Zeile.
-- **KPI-Zusatzinfos:** In derselben Zeile wie der Wert (via `.kpi-value-row`), NIE als separate Zeile oder eigene Kachel.
+- **KPI-Zusatzinfos:** Trend-Badge in derselben Zeile wie der Wert (`.kpi-value-row`), Durchschnittswerte wie „Ø / Monat“ klein darunter (`.kpi-sub`). Nie als eigene Kachel. Von Leonard am 28.12.2026 so bestätigt.
 - **Zeitfilter:** 1M/3M/6M/1J/Alle + dynamisch generierte Jahres-Buttons (aus `uniqueYears(allCharges)`).
 - **Bei 1M-Filter:** Die drei Reihe-2-Diagramme zeigen Einzelladevorgänge statt Monatswerte. Ladevorgänge-Chart wird zum Kalender-Overlay, „Kosten pro Monat“ heisst dann „Kosten und Energie pro Ladung“.
 - **Kosten nach Standort:** Die 8 teuersten Standorte einzeln (`MAX_LOCATIONS`), der Rest als graues „Übrige (n)“.
@@ -173,7 +169,7 @@ Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase`
 
 - Linien-Diagramme: gerade Linien, keine Flächenfüllung.
 - Tabellen-Zeilen: Monatsweise Farbgruppen mit `.month-even`/`.month-odd`, keine Borders.
-- KPI-Zusatzinfos: In der Value-Zeile, nicht als separate Kachel.
+- KPI-Zusatzinfos: Trend-Badge neben dem Wert, Durchschnittswerte darunter, nie als separate Kachel.
 - Deutsche, knappe Antworten. Leonard möchte fertige Lösungen, kein iteratives Debugging.
 
 ## Nützliche Befehle
