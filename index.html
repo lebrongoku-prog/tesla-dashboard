@@ -996,13 +996,47 @@ function getVisibleCharges() {
   return chargesWithin(range.start, range.end);
 }
 
-// Gleich langer Zeitraum davor – Basis für die Trendpfeile
+// Fortlaufende Monatsnummer, damit sich Monate über Jahresgrenzen hinweg abzählen lassen
+function monthNumber(date) { return date.getFullYear() * 12 + date.getMonth(); }
+
+// Kalendermonate im gewählten Zeitraum, auch solche ohne Ladung.
+// Monate vor der ersten und nach der letzten Ladung überhaupt zählen nicht mit.
+function countMonthsInPeriod() {
+  const bounds = getChargeDateBounds();
+  let from = monthNumber(bounds.first);
+  let to = monthNumber(bounds.last);
+  if (filterYear !== null) {
+    from = Math.max(from, filterYear * 12);
+    to = Math.min(to, filterYear * 12 + 11);
+  } else if (filterMonths !== null) {
+    const range = getVisibleDateRange();
+    from = Math.max(from, monthNumber(range.start));
+    to = monthNumber(range.end);
+  }
+  return Math.max(1, to - from + 1);
+}
+
+// Ende des heutigen Tages, um ganze Monate zurückversetzt (31. März → 28./29. Februar)
+function sameDayMonthsAgo(monthsBack) {
+  const now = new Date();
+  const lastDay = new Date(now.getFullYear(), now.getMonth() - monthsBack + 1, 0).getDate();
+  return new Date(now.getFullYear(), now.getMonth() - monthsBack, Math.min(now.getDate(), lastDay), 23, 59, 59);
+}
+
+// Gleich langer Zeitraum davor – Basis für die Trendpfeile. Läuft der gewählte Zeitraum
+// noch, endet auch der Vergleich am entsprechenden Tag, sonst stünde Angebrochenes gegen Volles.
 function getPreviousPeriodCharges() {
-  if (filterYear !== null) return allCharges.filter(c => c.year === filterYear - 1);
+  const now = new Date();
+  if (filterYear !== null) {
+    const end = filterYear === now.getFullYear() ? sameDayMonthsAgo(12) : new Date(filterYear - 1, 11, 31, 23, 59, 59);
+    return chargesWithin(new Date(filterYear - 1, 0, 1), end);
+  }
   if (filterMonths === null) return null;
   const range = getVisibleDateRange();
   if (!range.start || !range.end) return null;
-  const prevEnd = new Date(range.start.getFullYear(), range.start.getMonth(), 0, 23, 59, 59);
+  const prevEnd = monthNumber(range.end) === monthNumber(now)
+    ? sameDayMonthsAgo(filterMonths)
+    : new Date(range.start.getFullYear(), range.start.getMonth(), 0, 23, 59, 59);
   let prevStartYear = prevEnd.getFullYear();
   let prevStartMonth = prevEnd.getMonth() - filterMonths + 1;
   while (prevStartMonth < 0) { prevStartMonth += 12; prevStartYear--; }
@@ -1179,8 +1213,7 @@ function renderKpiCards(charges) {
   const count = charges.length;
   const totalCost = sumCost(charges);
   const avgPrice = averagePricePerKwh(charges);
-  const monthCount = groupByMonth(charges).length;
-  const avgPerMonth = monthCount > 0 ? count / monthCount : count;
+  const avgPerMonth = count / countMonthsInPeriod();
 
   // Der Km-Stand ist ein Gesamtwert, deshalb beziehen sich beide Km-Angaben
   // bewusst auf alle Ladungen, nicht auf den gefilterten Zeitraum.
@@ -1475,13 +1508,14 @@ function fillCountFilterOptions(counts) {
 function renderChargeCountBars(charges) {
   const months = groupByMonth(charges);
   const counts = months.map(m => m.count);
-  const avg = roundTo(average(counts), 1);
+  const monthCount = countMonthsInPeriod();
+  const avg = roundTo(charges.length / monthCount, 1);
   const highlighted = months.map(isMonthHighlighted);
   const colors = highlighted.map(on => highlightColors(on, CHART_COLORS.count));
 
   fillCountFilterOptions(counts);
   setText('countChartTitle', 'Ladevorgänge pro Monat');
-  setHtml('chartCountSub', '<span style="color:' + CHART_COLORS.count + '">' + countLabel(months.length, 'Monat', 'Monate')
+  setHtml('chartCountSub', '<span style="color:' + CHART_COLORS.count + '">' + countLabel(monthCount, 'Monat', 'Monate')
     + ' · Ø ' + formatNumber(avg, 1) + ' / Monat' + countFilterSuffix() + '</span>');
 
   charts.count = new Chart(el('chartCount').getContext('2d'), {
@@ -1562,7 +1596,8 @@ function renderCostPerChargeChart(charges) {
   });
 }
 
-// Für das laufende Jahr die Restmonate mit dem bisherigen Schnitt auffüllen
+// Für das laufende Jahr die Restmonate mit dem Schnitt der abgeschlossenen Monate auffüllen.
+// Der laufende Monat zählt nicht zum Schnitt und geht mindestens mit diesem in die Jahressumme ein.
 function buildCostRowsWithForecast(months) {
   const actual = months.map(m => ({ label: m.label, cost: roundTo(m.cost, 2), count: m.count, forecast: false }));
   if (filterYear === null || filterYear !== new Date().getFullYear() || !months.length) {
@@ -1570,16 +1605,19 @@ function buildCostRowsWithForecast(months) {
   }
   const byMonthIndex = new Array(12).fill(null);
   months.forEach(m => { byMonthIndex[parseInt(m.key.split('-')[1], 10) - 1] = m; });
-  let lastIndex = -1;
-  byMonthIndex.forEach((month, i) => { if (month) lastIndex = i; });
-  if (lastIndex < 0 || lastIndex >= 11) return { rows: actual, yearEndTotal: null };
+  const currentIndex = new Date().getMonth();
+  const firstCharge = getChargeDateBounds().first;
+  const firstIndex = firstCharge.getFullYear() === filterYear ? firstCharge.getMonth() : 0;
+  const completedCount = currentIndex - firstIndex;
+  if (completedCount < 1 || byMonthIndex[11]) return { rows: actual, yearEndTotal: null };
 
-  const spentSoFar = sumBy(months, m => m.cost);
-  const avgPerMonth = spentSoFar / (lastIndex + 1);
+  const spentCompleted = sumBy(byMonthIndex.slice(0, currentIndex), m => m ? m.cost : 0);
+  const spentCurrent = byMonthIndex[currentIndex] ? byMonthIndex[currentIndex].cost : 0;
+  const avgPerMonth = spentCompleted / completedCount;
   const rows = byMonthIndex.map((month, i) => month
     ? { label: month.label, cost: roundTo(month.cost, 2), count: month.count, forecast: false }
-    : { label: formatMonthLabel(new Date(filterYear, i, 1)), cost: i > lastIndex ? roundTo(avgPerMonth, 2) : null, count: 0, forecast: i > lastIndex });
-  return { rows: rows, yearEndTotal: spentSoFar + avgPerMonth * (11 - lastIndex) };
+    : { label: formatMonthLabel(new Date(filterYear, i, 1)), cost: i >= currentIndex ? roundTo(avgPerMonth, 2) : null, count: 0, forecast: i >= currentIndex });
+  return { rows: rows, yearEndTotal: spentCompleted + Math.max(spentCurrent, avgPerMonth) + avgPerMonth * (11 - currentIndex) };
 }
 
 function renderCostPerMonthChart(charges) {
@@ -1587,15 +1625,15 @@ function renderCostPerMonthChart(charges) {
   const forecast = buildCostRowsWithForecast(months);
   const rows = forecast.rows;
 
-  const actualCosts = rows.filter(r => !r.forecast && r.cost !== null).map(r => r.cost);
-  const avgCost = roundTo(average(actualCosts), 2);
+  const monthCount = countMonthsInPeriod();
+  const avgCost = roundTo(sumCost(charges) / monthCount, 2);
   const highlighted = rows.map(isMonthHighlighted);
   const colors = rows.map((row, i) => row.forecast
     ? { background: isDarkMode() ? 'rgba(34,197,94,0.10)' : 'rgba(34,197,94,0.13)',
         border: isDarkMode() ? 'rgba(34,197,94,0.40)' : 'rgba(34,197,94,0.45)' }
     : highlightColors(highlighted[i], CHART_COLORS.cost));
 
-  setHtml('chartCostSub', '<span style="color:' + CHART_COLORS.cost + '">' + countLabel(months.length, 'Monat', 'Monate')
+  setHtml('chartCostSub', '<span style="color:' + CHART_COLORS.cost + '">' + countLabel(monthCount, 'Monat', 'Monate')
     + ' · Ø CHF ' + formatChf(avgCost, 2) + countFilterSuffix() + '</span>'
     + (forecast.yearEndTotal !== null
       ? '<span style="color:var(--text-label)"> · Hochrechnung ' + filterYear + ': CHF ' + formatChf(forecast.yearEndTotal, 0) + '</span>' : ''));
