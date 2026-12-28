@@ -22,7 +22,7 @@ Im Projektroot:
 | `index.html` | Das komplette Dashboard (HTML + CSS + JS in einer Datei) | ✅ Ja |
 | `manifest.json` | Web App Manifest für PWA | ✅ Ja |
 | `icons/` | 9 App-Icons (SVG + 8 PNG-Größen: 32/120/152/167/180/192/512/1024) | ✅ Ja |
-| `README.md` | Repo-README (existiert auf GitHub, lokal ggf. nicht) | ✅ Ja |
+| `README.md` | Repo-README | ✅ Ja |
 | `CLAUDE.md` | Diese Datei | ✅ Ja |
 | `.gitignore` | Existiert | ✅ Ja |
 | `DASHBOARD_VORLAGE.md` | Persönliche Notizen/Vorlage von Leonard | ❌ Nein (siehe .gitignore) |
@@ -39,6 +39,8 @@ DASHBOARD_VORLAGE.md
 Tesla-Web-Dashboard-Anleitung.docx
 PWA-*.md
 CLAUDE-CODE-ONBOARDING.md
+.claude/
+_test-*.html
 ```
 
 ## Pflicht-Workflow bei jeder Änderung
@@ -46,7 +48,7 @@ CLAUDE-CODE-ONBOARDING.md
 Diese Reihenfolge ist zwingend, sonst gibt es 404s auf GitHub Pages oder iOS zeigt alte Assets.
 
 1. **Änderung machen** in `index.html`, `manifest.json` oder `icons/`.
-2. **Bei Änderung an Icons oder wenn sich das Cache-Verhalten ändern soll:** Den Cache-Buster `?v=N` in `index.html` und `manifest.json` hochzählen. Aktueller Stand: `?v=2` in den `apple-touch-icon`- und `icon`-Links.
+2. **Bei Änderung an Icons oder wenn sich das Cache-Verhalten ändern soll:** Den Cache-Buster `?v=N` in `index.html` und `manifest.json` hochzählen. Aktueller Stand: `?v=2` in den `apple-touch-icon`- und `icon`-Links sowie in den Icon-Pfaden von `manifest.json`.
 3. **JS-Syntax-Check vor jedem Commit.** Node ist auf diesem Mac **nicht** installiert (auch kein Homebrew/nvm/deno/bun, kein `gh`). Ersatz ist `osacompile` (JavaScriptCore, macOS-bordeigen) — erkennt Syntaxfehler mit Zeilennummer und Exit-Code 1:
    ```bash
    python3 -c "import re; html=open('index.html').read(); s=re.findall(r'<script(?![^>]*src=)[^>]*>(.*?)</script>', html, re.S); open('/tmp/_check.js','w').write(s[-1])" && osacompile -l JavaScript -o /tmp/_check.scpt /tmp/_check.js && echo "SYNTAX OK"
@@ -77,12 +79,14 @@ Filter (filterMonths / filterYear / periodOffset / monthlyCountFilter)
     ↓
 getVisibleCharges()
     ↓
-renderAll() → renderKpiCards, renderSavingsCard, renderRecordCards,
-              renderCostChart, renderChargeCountChart, renderCostPerChargeTrendChart,
-              renderLocationChart, renderWeekdayChart, renderHeatmap,
-              renderPriceInsights, renderYearGrid,
-              renderYearComparisonChart, renderTable
+renderAll() → renderPeriod(), renderYearGrid, renderYearComparisonChart
+renderPeriod() → renderKpiCards, renderSavingsCard, renderRecordCards,
+                 renderCostChart, renderChargeCountChart, renderCostPerChargeTrendChart,
+                 renderLocationChart, renderWeekdayChart, renderHeatmap,
+                 renderPriceInsights, renderTable
 ```
+
+`renderAll()` nach dem Laden und beim Hell/Dunkel-Wechsel, `renderPeriod()` bei jeder Filter- oder Zeitraum-Änderung.
 
 Bei leerem Zeitraum übernimmt `clearPeriodSections()` das Zurücksetzen.
 Jahresraster und Jahresvergleich hängen bewusst **nicht** am Zeitfilter.
@@ -100,17 +104,17 @@ Jahresraster und Jahresvergleich hängen bewusst **nicht** am Zeitfilter.
 
 ```js
 { date: Date, year: Number, monthKey: 'YYYY-MM', monthLabel: 'Jan 26',
-  loc: String, kwh: Number, price: Number, total: Number,
+  loc: String, kwh: Number, total: Number,
   dayIdx: 0..6 (0=Mo, 6=So), hour: 0..23 }
 ```
 
-Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase` (kWh), `UnitCostBase` (Preis/kWh), `Total Inc. VAT`.
+Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase` (kWh), `Total Inc. VAT`. Der Preis/kWh wird daraus berechnet (`pricePerKwh`), `UnitCostBase` wird nicht gelesen.
 
 ### Zentrale Funktionen
 
-**DOM:** `el(id)`, `setText(id, text)`, `setHtml(id, html)` — ersetzen die früheren ~110 `document.getElementById`-Aufrufe.
+**DOM:** `el(id)`, `setText(id, text)`, `setHtml(id, html)`. Texte aus dem Sheet, aus Eingaben oder Fehlermeldungen vor `setHtml`/`innerHTML` immer durch `escapeHtml(text)` schicken.
 
-**Formatierung:** `formatChf(n, decimals=2)`, `formatNumber(n, decimals=1)`, `formatDate`, `formatMonthLabel`, `formatTime`, `formatDayMonth`, `toMonthKey` (alle `de-CH`).
+**Formatierung:** `formatChf(n, decimals=2)`, `formatNumber(n, decimals=1)`, `countLabel(n, einzahl, mehrzahl)`, `formatDate`, `formatMonthLabel`, `formatTime`, `formatDayMonth`, `toMonthKey` (alle `de-CH`).
 
 **Rechnen:** `sumBy`, `sumKwh`, `sumCost`, `average`, `roundTo`, `pricePerKwh(charge)`, `averagePricePerKwh(charges)`, `uniqueYears`.
 
@@ -149,7 +153,7 @@ Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase`
 - **Tooltips:** Kein Gedankenstrich als Trennlinie. Beträge vertikal untereinander ausgerichtet.
 - **KPI-Kacheln:** 3 nebeneinander, unter 900px 2, unter 640px (Handy hochkant) je eine Kachel pro Zeile.
 - **KPI-Zusatzinfos:** In derselben Zeile wie der Wert (via `.kpi-value-row`), NIE als separate Zeile oder eigene Kachel.
-- **Zeitfilter:** 1M/3M/6M/1J/Alle + dynamisch generierte Jahres-Buttons (aus `allData.year`).
+- **Zeitfilter:** 1M/3M/6M/1J/Alle + dynamisch generierte Jahres-Buttons (aus `uniqueYears(allCharges)`).
 - **Bei 1M-Filter:** Die drei Reihe-2-Diagramme zeigen Einzelladevorgänge statt Monatswerte. Ladevorgänge-Chart wird zum Kalender-Overlay.
 
 ## Bekannte Gotchas / Stolpersteine

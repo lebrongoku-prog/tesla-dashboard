@@ -37,7 +37,6 @@
     /* Linien */
     --border: #e2e8f0;               /* Rahmen von Bedienelementen */
     --divider: #f1f5f9;              /* dünne Trennlinien */
-    --table-divider: #f8fafc;        /* Zeilentrenner in der Tabelle */
 
     /* Tabellenzeilen: monatsweise abwechselnd eingefärbt */
     --row-even: #ffffff;
@@ -69,7 +68,6 @@
     --nav-label-bg: #0f172a;
     --border: #334155;
     --divider: #334155;
-    --table-divider: #334155;
     --row-even: transparent;
     --row-odd: rgba(59,130,246,0.09);
     --row-even-hover: #334155;
@@ -129,7 +127,6 @@
     display: flex; align-items: center; justify-content: center;
   }
   .header-title h1 { font-size: 22px; font-weight: 700; color: #ffffff; }
-  .header-title p { font-size: 13px; color: rgba(255,255,255,0.72); margin-top: 2px; }
   body.dark .header-title h1 { color: var(--text-strong); }
 
   .status-badge {
@@ -207,11 +204,9 @@
   .kpi-icon.blue { background: #eff6ff; }
   .kpi-icon.green { background: #f0fdf4; }
   .kpi-icon.purple { background: #faf5ff; }
-  .kpi-icon.orange { background: #fff7ed; }
   body.dark .kpi-icon.blue { background: #1e3a5f; }
   body.dark .kpi-icon.green { background: #14532d; }
   body.dark .kpi-icon.purple { background: #2e1065; }
-  body.dark .kpi-icon.orange { background: #431407; }
   .kpi-info { flex: 1; min-width: 0; }
   .kpi-label { font-size: 11px; font-weight: 600; color: var(--text-label); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
   /* Zusatzinfos stehen bewusst in derselben Zeile wie der Wert */
@@ -269,7 +264,8 @@
 
   /* ── Diagramm-Karten ──────────────────────────────────────────── */
   .charts-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
-  @media(max-width:900px){ .charts-row{grid-template-columns:minmax(0,1fr);} }
+  .charts-row.two-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media(max-width:900px){ .charts-row, .charts-row.two-columns {grid-template-columns:minmax(0,1fr);} }
   .chart-card { padding: 20px; }
   .chart-header { margin-bottom: 16px; }
   .chart-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; overflow: hidden; }
@@ -293,6 +289,11 @@
   .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
   .legend-name { color: var(--text-body); flex: 1; }
   .legend-value { color: var(--text-strong); font-weight: 600; white-space: nowrap; }
+  /* Auf dem Handy steht die Legende unter dem Ring, sonst bleibt für die Namen kein Platz */
+  @media(max-width:640px){
+    .donut-wrap { flex-direction: column; height: auto; }
+    .donut-legend { flex: none; width: 100%; max-height: none; }
+  }
 
   /* ── Heatmap Wochentag × Stunde ───────────────────────────────── */
   .heatmap-container { width: 100%; }
@@ -367,11 +368,6 @@
 
   /* Reihenfolge ist hier bewusst: .month-* hat dieselbe Spezifität wie
      tr:hover und muss deshalb danach stehen, um zu gewinnen. */
-  tbody tr { border-bottom: 1px solid var(--table-divider); }
-  tbody tr:last-child { border-bottom: none; }
-  /* Setzt bei der letzten Zeile nur die (ohnehin unsichtbare) Rahmenfarbe zurück,
-     damit der berechnete Wert dem der übrigen Zeilen entspricht. */
-  body.dark tbody tr { border-bottom-color: var(--table-divider); }
   tbody tr:hover { background: var(--row-hover); }
   tbody td { padding: 10px 12px; color: var(--text-body); }
   tbody td:first-child { color: var(--text-strong); font-weight: 600; }
@@ -512,8 +508,8 @@
   </div>
   <div id="emptyBanner" class="empty-banner" style="display:none">
     <div class="empty-state-icon">📭</div>
-    <div style="color:#475569;font-weight:600;font-size:14px;margin-bottom:4px">Keine Ladevorgänge in diesem Zeitraum</div>
-    <div style="color:#94a3b8;font-size:12px">Wähle einen anderen Zeitraum oder ein anderes Jahr.</div>
+    <div style="color:var(--text-body);font-weight:600;font-size:14px;margin-bottom:4px">Keine Ladevorgänge in diesem Zeitraum</div>
+    <div style="color:var(--text-label);font-size:12px">Wähle einen anderen Zeitraum oder ein anderes Jahr.</div>
   </div>
   <div class="kpi-grid">
     <div class="kpi-card"><div class="kpi-icon blue">⚡</div><div class="kpi-info"><div class="kpi-label">Ladevorgänge</div><div class="kpi-value-row"><span class="kpi-value" id="kpiCount">–</span><span class="kpi-trend hidden" id="kpiCountTrend"></span></div><div class="kpi-sub" id="kpiCountSub"></div></div></div>
@@ -525,7 +521,7 @@
     <div class="chart-card"><div class="chart-header"><div class="chart-title">Kosten pro Monat</div><div class="chart-sub" id="chartCostSub"></div></div><div class="chart-wrap"><canvas id="chartCost"></canvas></div></div>
     <div class="chart-card"><div class="chart-header"><div class="chart-title">Kosten pro Ladung</div><div class="chart-sub" id="chartCostPerChargeSub"></div></div><div class="chart-wrap"><canvas id="chartCostPerCharge"></canvas></div></div>
   </div>
-  <div class="charts-row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  <div class="charts-row two-columns">
     <div class="chart-card"><div class="chart-header"><div class="chart-title">Ladevorgänge nach Wochentag</div><div class="chart-sub" id="chartDaySub"></div></div><div class="chart-wrap"><canvas id="chartDay"></canvas></div></div>
     <div class="chart-card"><div class="chart-header"><div class="chart-title">Kosten nach Standort</div><div class="chart-sub" id="chartLocSub"></div></div><div class="donut-wrap"><div class="donut-chart-wrap"><canvas id="chartLoc"></canvas></div><div class="donut-legend" id="locLegend"></div></div></div>
   </div>
@@ -660,7 +656,6 @@ const CHART_COLORS = { count: '#06b6d4', cost: '#22c55e', weekday: '#3b82f6', av
 
 // ── Zustand ────────────────────────────────────────────────────────
 let accessToken = null;
-let tokenExpiry = 0;
 let allCharges = [];               // alle geparsten Ladevorgänge, filterunabhängig
 let charts = {};                   // chartId -> Chart.js-Instanz, verwaltet über destroyChart
 
@@ -682,6 +677,10 @@ let visibleTableRows = [];         // aktuell gerenderte Zeilen, Basis für die 
 function el(id) { return document.getElementById(id); }
 function setText(id, text) { const node = el(id); if (node) node.textContent = text; }
 function setHtml(id, html) { const node = el(id); if (node) node.innerHTML = html; }
+// Für Texte aus dem Sheet, aus Fehlermeldungen oder aus Eingaben, bevor sie in HTML eingesetzt werden
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+}
 
 // ── Formatierung ───────────────────────────────────────────────────
 function formatChf(value, decimals) {
@@ -692,6 +691,7 @@ function formatNumber(value, decimals) {
   if (isNaN(value)) return '–';
   return value.toLocaleString('de-CH', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
+function countLabel(count, singular, plural) { return count + ' ' + (count === 1 ? singular : plural); }
 function formatDate(date) { return date.toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
 function formatMonthLabel(date) { return date.toLocaleDateString('de-CH', { month: 'short', year: '2-digit' }); }
 function formatTime(date) { return date.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }); }
@@ -855,10 +855,10 @@ function consumeTokenFromUrl() {
   if (!token) return false;
   const expiresIn = parseInt(params.get('expires_in') || '3600');
   accessToken = token;
-  tokenExpiry = Date.now() + (expiresIn - 60) * 1000;
+  const expiry = Date.now() + (expiresIn - 60) * 1000;
   try {
     sessionStorage.setItem('g_token', accessToken);
-    sessionStorage.setItem('g_expiry', String(tokenExpiry));
+    sessionStorage.setItem('g_expiry', String(expiry));
   } catch (_) {}
   history.replaceState(null, '', location.pathname + location.search);
   startDataLoad();
@@ -871,7 +871,6 @@ function restoreTokenFromSession() {
     const expiry = parseInt(sessionStorage.getItem('g_expiry') || '0');
     if (!token || Date.now() >= expiry) return false;
     accessToken = token;
-    tokenExpiry = expiry;
     startDataLoad();
     return true;
   } catch (_) { return false; }
@@ -891,7 +890,7 @@ function signIn() {
 function parseRows(rows) {
   return rows.map(row => {
     const date = new Date(row.ChargeStartDateTime);
-    if (!date || isNaN(date)) return null;
+    if (isNaN(date)) return null;
     return {
       date: date,
       year: date.getFullYear(),
@@ -899,7 +898,6 @@ function parseRows(rows) {
       monthLabel: formatMonthLabel(date),
       loc: shortLocationName(row.SiteLocationName || 'Unbekannt'),
       kwh: parseFloat(row.QuantityBase) || 0,
-      price: parseFloat(row.UnitCostBase) || 0,
       total: parseFloat(row['Total Inc. VAT']) || 0,
       dayIdx: (date.getDay() + 6) % 7,   // 0 = Montag
       hour: date.getHours()
@@ -918,13 +916,11 @@ async function fetchSheet(path) {
 // Wandelt die Zeilenmatrix des Sheets in Objekte mit Spaltennamen als Schlüssel
 function rowsToObjects(values) {
   const headers = values[0];
-  return values.slice(1)
-    .map(row => {
-      const obj = {};
-      headers.forEach((header, i) => { obj[header.trim()] = (row[i] || '').trim(); });
-      return obj;
-    })
-    .filter(obj => Object.keys(obj).length > 1);
+  return values.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((header, i) => { obj[header.trim()] = (row[i] || '').trim(); });
+    return obj;
+  });
 }
 
 async function loadData() {
@@ -938,11 +934,13 @@ async function loadData() {
     if (!values.values || values.values.length < 2) throw new Error('Keine Daten im Sheet gefunden.');
 
     const rows = rowsToObjects(values.values);
-    allCharges = parseRows(rows);
-    if (!allCharges.length) throw new Error('Keine gültigen Einträge gefunden. Zeilen im Sheet: ' + rows.length);
+    const parsed = parseRows(rows);
+    if (!parsed.length) throw new Error('Keine gültigen Einträge gefunden. Zeilen im Sheet: ' + rows.length);
+    allCharges = parsed;
 
+    el('errorCard').style.display = 'none';
     el('statusBadge').style.display = 'flex';
-    setText('statusText', allCharges.length + ' Einträge');
+    setText('statusText', countLabel(allCharges.length, 'Eintrag', 'Einträge'));
     renderYearButtons();
     updateNav();
     renderAll();
@@ -951,7 +949,7 @@ async function loadData() {
     el('loadingOverlay').style.display = 'none';
     const card = el('errorCard');
     card.style.display = 'block';
-    card.innerHTML = '<strong>⚠️ Fehler beim Laden der Daten</strong><pre>' + err.message + '</pre>';
+    card.innerHTML = '<strong>⚠️ Fehler beim Laden der Daten</strong><pre>' + escapeHtml(err.message) + '</pre>';
   }
 }
 
@@ -1019,7 +1017,7 @@ function setFilter(months) {
     btn.classList.toggle('active', btn.dataset.months == (months === null ? 'null' : months));
   });
   updateNav();
-  renderAll();
+  renderPeriod();
 }
 
 function setFilterYear(year) {
@@ -1030,7 +1028,7 @@ function setFilterYear(year) {
     btn.classList.toggle('active', btn.dataset.year == year);
   });
   updateNav();
-  renderAll();
+  renderPeriod();
 }
 
 function renderYearButtons() {
@@ -1040,7 +1038,7 @@ function renderYearButtons() {
   if (!years.length) { setHtml('yearButtons', ''); divider.style.display = 'none'; return; }
   divider.style.display = '';
   setHtml('yearButtons', years.map(year =>
-    '<button class="filter-btn" data-year="' + year + '" onclick="setFilterYear(' + year + ')">' + year + '</button>'
+    '<button class="filter-btn' + (year === filterYear ? ' active' : '') + '" data-year="' + year + '" onclick="setFilterYear(' + year + ')">' + year + '</button>'
   ).join(''));
 }
 
@@ -1065,13 +1063,13 @@ function getMaxPeriodOffset() {
 function shiftPeriod(direction) {
   periodOffset = Math.min(Math.max(periodOffset + direction, 0), getMaxPeriodOffset());
   updateNav();
-  renderAll();
+  renderPeriod();
 }
 
 function goToToday() {
   periodOffset = 0;
   updateNav();
-  renderAll();
+  renderPeriod();
 }
 
 function getPeriodLabel() {
@@ -1111,11 +1109,21 @@ function groupByMonth(charges) {
     .map(entry => Object.assign({ key: entry[0] }, entry[1]));
 }
 
+// Alles neu zeichnen: nach dem Laden und beim Wechsel zwischen Hell und Dunkel
 function renderAll() {
+  renderPeriod();
+  // Jahresraster und Jahresvergleich zeigen bewusst immer alle Daten
+  renderYearGrid();
+  renderYearComparisonChart();
+}
+
+// Nur die Bereiche, die vom gewählten Zeitraum abhängen
+function renderPeriod() {
   const charges = getVisibleCharges();
   el('emptyBanner').style.display = charges.length ? 'none' : 'block';
 
   if (charges.length) {
+    dropObsoleteCountFilter(charges);
     renderKpiCards(charges);
     renderSavingsCard(charges);
     renderRecordCards(charges);
@@ -1130,10 +1138,14 @@ function renderAll() {
     clearPeriodSections();
   }
 
-  // Jahresraster und Jahresvergleich zeigen bewusst immer alle Daten
-  renderYearGrid();
-  renderYearComparisonChart();
   renderTable(charges);
+}
+
+// Kommt die gewählte Anzahl im neuen Zeitraum nicht vor, fehlt sie auch in der Auswahlliste.
+// Der Filter würde sonst unsichtbar weiterwirken und alles ausgrauen.
+function dropObsoleteCountFilter(charges) {
+  if (monthlyCountFilter === null || filterMonths === 1) return;
+  if (!groupByMonth(charges).some(isMonthHighlighted)) monthlyCountFilter = null;
 }
 
 // Setzt alle Bereiche zurück, die vom gewählten Zeitraum abhängen
@@ -1145,6 +1157,7 @@ function clearPeriodSections() {
    'chartCostPerChargeSub','chartDaySub','chartLocSub','savingsSub'].forEach(id => setText(id, ''));
   ['kpiCountTrend','kpiCostTrend','kpiAvgPriceTrend'].forEach(id => renderTrendBadge(id, null, null));
   ['savingsValue','savingsFuel','savingsCo2','savingsTrees'].forEach(id => setText(id, '–'));
+  el('savingsValue').style.color = '';
 
   ['count','cost','costPerCharge','loc','day'].forEach(destroyChart);
   const calendar = el('countCalendar');
@@ -1238,7 +1251,8 @@ function savePetrolSettings() {
     if (!isNaN(consumption) && consumption > 0) localStorage.setItem(STORAGE_KEYS.petrolConsumption, String(consumption));
     if (!isNaN(price) && price > 0) localStorage.setItem(STORAGE_KEYS.petrolPrice, String(price));
   } catch (_) {}
-  if (allCharges.length) renderSavingsCard(getVisibleCharges());
+  const charges = getVisibleCharges();
+  if (charges.length) renderSavingsCard(charges);
 }
 
 // Kilometer für einen Teilzeitraum: der Km-Stand wird anteilig zur geladenen
@@ -1315,11 +1329,11 @@ function collectRecords(charges) {
   charges.forEach(c => { visits[c.loc] = (visits[c.loc] || 0) + 1; });
   const favourite = Object.entries(visits).sort((a, b) => b[1] - a[1])[0];
   records.push({ icon: '📍', value: favourite[0], label: 'Lieblings-Standort',
-    meta: favourite[1] + '× von ' + charges.length + ' Ladungen' });
+    meta: favourite[1] + '× von ' + countLabel(charges.length, 'Ladung', 'Ladungen') });
 
   const gap = findLongestGap(charges.slice().sort((a, b) => a.date - b.date));
   if (gap) {
-    records.push({ icon: '😴', value: Math.round(gap.days) + ' Tage', label: 'Längste Pause',
+    records.push({ icon: '😴', value: countLabel(Math.round(gap.days), 'Tag', 'Tage'), label: 'Längste Pause',
       meta: formatDate(gap.from) + ' – ' + formatDate(gap.to) });
   }
 
@@ -1336,9 +1350,9 @@ function renderRecordCards(charges) {
   setText('recordsSub', 'Bestwerte im gewählten Zeitraum');
   setHtml('recordsGrid', collectRecords(charges).map(record =>
     '<div class="record-item"><div class="record-icon">' + record.icon + '</div>' +
-    '<div class="record-value" title="' + record.value + '">' + record.value + '</div>' +
+    '<div class="record-value" title="' + escapeHtml(record.value) + '">' + escapeHtml(record.value) + '</div>' +
     '<div class="record-label">' + record.label + '</div>' +
-    '<div class="record-meta" title="' + record.meta + '">' + record.meta + '</div></div>'
+    '<div class="record-meta" title="' + escapeHtml(record.meta) + '">' + escapeHtml(record.meta) + '</div></div>'
   ).join(''));
 }
 
@@ -1388,8 +1402,9 @@ function renderMonthCalendar(charges, canvas) {
 
   const monthName = new Date(year, month, 1).toLocaleDateString('de-CH', { month: 'long' });
   setText('countChartTitle', 'Ladevorgänge im Monat ' + monthName.charAt(0).toUpperCase() + monthName.slice(1));
-  setHtml('chartCountSub', '<span style="color:' + CHART_COLORS.count + '">' + charges.length
-    + ' Ladevorgänge · ' + Object.keys(chargesPerDay).length + ' Tage</span>');
+  setHtml('chartCountSub', '<span style="color:' + CHART_COLORS.count + '">'
+    + countLabel(charges.length, 'Ladevorgang', 'Ladevorgänge') + ' · '
+    + countLabel(Object.keys(chargesPerDay).length, 'Tag', 'Tage') + '</span>');
   setHtml('countFilter', '<option value="">Alle</option>');
   el('countFilter').style.visibility = 'hidden';
 
@@ -1407,7 +1422,7 @@ function buildCalendarElement(year, month, chargesPerDay) {
   WEEKDAYS.forEach(name => {
     const cell = document.createElement('div');
     cell.textContent = name;
-    cell.style.cssText = 'text-align:center;font-size:9px;font-weight:600;color:#94a3b8;padding:1px 0;';
+    cell.style.cssText = 'text-align:center;font-size:9px;font-weight:600;color:var(--text-label);padding:1px 0;';
     header.appendChild(cell);
   });
   calendar.appendChild(header);
@@ -1430,7 +1445,7 @@ function buildCalendarDay(day, count, dark) {
   const cell = document.createElement('div');
   cell.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:5px;'
     + 'background:' + (charged ? (dark ? '#0891b2' : '#06b6d4') : (dark ? 'rgba(255,255,255,0.04)' : '#f1f5f9')) + ';';
-  if (charged) cell.title = count + (count === 1 ? ' Ladevorgang' : ' Ladevorgänge');
+  if (charged) cell.title = countLabel(count, 'Ladevorgang', 'Ladevorgänge');
 
   const number = document.createElement('span');
   number.textContent = day;
@@ -1466,8 +1481,8 @@ function renderChargeCountBars(charges) {
 
   fillCountFilterOptions(counts);
   setText('countChartTitle', 'Ladevorgänge pro Monat');
-  setHtml('chartCountSub', '<span style="color:' + CHART_COLORS.count + '">' + months.length
-    + ' Monate · Ø ' + formatNumber(avg, 1) + ' / Monat' + countFilterSuffix() + '</span>');
+  setHtml('chartCountSub', '<span style="color:' + CHART_COLORS.count + '">' + countLabel(months.length, 'Monat', 'Monate')
+    + ' · Ø ' + formatNumber(avg, 1) + ' / Monat' + countFilterSuffix() + '</span>');
 
   charts.count = new Chart(el('chartCount').getContext('2d'), {
     type: 'bar',
@@ -1483,7 +1498,7 @@ function renderChargeCountBars(charges) {
     options: chartOptions({
       layout: { padding: { top: 22 } },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx =>
-        ctx.datasetIndex === 0 ? ' ' + ctx.raw + ' Ladevorgänge' : ' Ø ' + formatNumber(ctx.raw, 1) + ' / Monat' } } },
+        ctx.datasetIndex === 0 ? ' ' + countLabel(ctx.raw, 'Ladevorgang', 'Ladevorgänge') : ' Ø ' + formatNumber(ctx.raw, 1) + ' / Monat' } } },
       scales: { x: categoryAxis(), y: countAxis() }
     })
   });
@@ -1510,8 +1525,8 @@ function renderCostPerChargeChart(charges) {
   const maxKwh = kwhValues.length ? Math.max.apply(null, kwhValues) : 0;
   const costAxisMax = Math.ceil(Math.max(maxCost * 1.25, maxKwh * 1.15 / 2) / 5) * 5;
 
-  setHtml('chartCostSub', '<span style="color:' + CHART_COLORS.cost + '">' + sessions.length
-    + ' Ladevorgänge · Ø CHF ' + formatChf(avgCost, 2) + ' / Ladung</span><span style="color:'
+  setHtml('chartCostSub', '<span style="color:' + CHART_COLORS.cost + '">' + countLabel(sessions.length, 'Ladevorgang', 'Ladevorgänge')
+    + ' · Ø CHF ' + formatChf(avgCost, 2) + ' / Ladung</span><span style="color:'
     + CHART_COLORS.average + '"> · Ø ' + formatNumber(avgKwh, 1) + ' kWh / Ladung</span>');
 
   charts.cost = new Chart(el('chartCost').getContext('2d'), {
@@ -1580,10 +1595,10 @@ function renderCostPerMonthChart(charges) {
         border: isDarkMode() ? 'rgba(34,197,94,0.40)' : 'rgba(34,197,94,0.45)' }
     : highlightColors(highlighted[i], CHART_COLORS.cost));
 
-  setHtml('chartCostSub', '<span style="color:' + CHART_COLORS.cost + '">' + months.length
-    + ' Monate · Ø CHF ' + formatChf(avgCost, 2) + countFilterSuffix() + '</span>'
+  setHtml('chartCostSub', '<span style="color:' + CHART_COLORS.cost + '">' + countLabel(months.length, 'Monat', 'Monate')
+    + ' · Ø CHF ' + formatChf(avgCost, 2) + countFilterSuffix() + '</span>'
     + (forecast.yearEndTotal !== null
-      ? '<span style="color:#94a3b8"> · Hochrechnung ' + filterYear + ': CHF ' + formatChf(forecast.yearEndTotal, 0) + '</span>' : ''));
+      ? '<span style="color:var(--text-label)"> · Hochrechnung ' + filterYear + ': CHF ' + formatChf(forecast.yearEndTotal, 0) + '</span>' : ''));
 
   charts.cost = new Chart(el('chartCost').getContext('2d'), {
     type: 'bar',
@@ -1595,7 +1610,7 @@ function renderCostPerMonthChart(charges) {
           borderWidth: 1, borderRadius: 6, topLabel: true,
           topLabelFmt: (value, i) => rows[i].forecast ? '~' + formatChf(value, 0)
             : (highlighted[i] && value > 0 ? formatChf(value, 0) : ''), order: 2 },
-        Object.assign(averageLineDataset(avgCost, rows.length, 'rgba(34,197,94,0.45)'), { label: 'Durchschnitt' })
+        averageLineDataset(avgCost, rows.length, 'rgba(34,197,94,0.45)')
       ]
     },
     options: chartOptions({
@@ -1628,8 +1643,8 @@ function renderCostPerChargeTrendChart(charges) {
   const highlighted = perCharge ? sessions.map(() => true) : months.map(isMonthHighlighted);
   const dimmed = !perCharge && monthlyCountFilter !== null;
 
-  setHtml('chartCostPerChargeSub', '<span style="color:' + CHART_COLORS.cost + '">' + charges.length
-    + ' Ladevorgänge · Ø CHF ' + formatChf(avgCost) + ' / Ladung' + (perCharge ? '' : countFilterSuffix()) + '</span>');
+  setHtml('chartCostPerChargeSub', '<span style="color:' + CHART_COLORS.cost + '">' + countLabel(charges.length, 'Ladevorgang', 'Ladevorgänge')
+    + ' · Ø CHF ' + formatChf(avgCost) + ' / Ladung' + (perCharge ? '' : countFilterSuffix()) + '</span>');
 
   charts.costPerCharge = new Chart(el('chartCostPerCharge').getContext('2d'), {
     type: 'line',
@@ -1649,7 +1664,7 @@ function renderCostPerChargeTrendChart(charges) {
           return [' CHF ' + formatChf(ctx.raw), ' ' + session.loc, ' ' + formatTime(session.date) + ' Uhr'];
         }
         const month = months[ctx.dataIndex];
-        return [' CHF ' + formatChf(ctx.raw) + '  Ø / Ladung', ' ' + month.count + (month.count === 1 ? ' Ladung' : ' Ladungen')];
+        return [' CHF ' + formatChf(ctx.raw) + '  Ø / Ladung', ' ' + countLabel(month.count, 'Ladung', 'Ladungen')];
       } } } },
       scales: { x: categoryAxis(), y: valueAxis(value => 'CHF ' + value) }
     })
@@ -1666,11 +1681,12 @@ function renderLocationChart(charges) {
   const values = entries.map(e => roundTo(e[1], 2));
   const total = values.reduce((a, b) => a + b, 0);
 
-  setText('chartLocSub', entries.length + ' Standorte');
+  setText('chartLocSub', countLabel(entries.length, 'Standort', 'Standorte'));
   charts.loc = new Chart(el('chartLoc').getContext('2d'), {
     type: 'doughnut',
     data: { labels: entries.map(e => e[0]),
-      datasets: [{ data: values, backgroundColor: COLORS.slice(0, entries.length), borderWidth: 2, borderColor: 'white' }] },
+      datasets: [{ data: values, backgroundColor: COLORS.slice(0, entries.length), borderWidth: 2,
+        borderColor: isDarkMode() ? '#1e293b' : '#ffffff' }] },   // Kartenfarbe, wirkt als Lücke
     options: chartOptions({
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx =>
         ' CHF ' + formatChf(ctx.raw) + ' (' + Math.round(ctx.raw / total * 100) + '%)' } } },
@@ -1680,7 +1696,7 @@ function renderLocationChart(charges) {
 
   setHtml('locLegend', entries.slice(0, 8).map((entry, i) =>
     '<div class="legend-item"><div class="legend-dot" style="background:' + COLORS[i % COLORS.length] + '"></div>' +
-    '<span class="legend-name" title="' + entry[0] + '">' + entry[0] + '</span>' +
+    '<span class="legend-name" title="' + escapeHtml(entry[0]) + '">' + escapeHtml(entry[0]) + '</span>' +
     '<span class="legend-value">CHF ' + formatChf(entry[1], 0) + '</span></div>'
   ).join(''));
 }
@@ -1691,7 +1707,7 @@ function renderWeekdayChart(charges) {
   charges.forEach(c => { perWeekday[c.dayIdx]++; });
   const busiest = Math.max.apply(null, perWeekday);
 
-  setText('chartDaySub', charges.length + ' Ladevorgänge');
+  setText('chartDaySub', countLabel(charges.length, 'Ladevorgang', 'Ladevorgänge'));
   charts.day = new Chart(el('chartDay').getContext('2d'), {
     type: 'bar',
     data: { labels: WEEKDAYS, datasets: [{
@@ -1702,7 +1718,7 @@ function renderWeekdayChart(charges) {
     }]},
     options: chartOptions({
       layout: { padding: { top: 22 } },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.raw + ' Ladevorgänge' } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + countLabel(ctx.raw, 'Ladevorgang', 'Ladevorgänge') } } },
       scales: { x: categoryAxis(11, '#64748b'), y: countAxis() }
     })
   });
@@ -1734,7 +1750,7 @@ function renderHeatmap(charges) {
     for (let hour = 0; hour < 24; hour++) {
       const value = grid[day][hour];
       rows += '<div class="heatmap-cell" style="background:' + heatColor(value, maxValue) + '" title="'
-        + WEEKDAYS_LONG[day] + ', ' + hour + ':00 Uhr: ' + value + ' Ladung' + (value !== 1 ? 'en' : '') + '"></div>';
+        + WEEKDAYS_LONG[day] + ', ' + hour + ':00 Uhr: ' + countLabel(value, 'Ladung', 'Ladungen') + '"></div>';
     }
     rows += '</div></div>';
   }
@@ -1799,7 +1815,7 @@ function renderPriceInsights(charges) {
     const diff = (insight.price - overallPrice) / overallPrice * 100;
     const badge = Math.abs(diff) < 0.5 ? 'wie dein Schnitt'
       : (diff < 0 ? '−' : '+') + Math.abs(diff).toFixed(0) + '% ggü. Schnitt';
-    return '<div class="insight-item">' + insight.text + ' <span class="insight-strong">' + insight.highlight + '</span>'
+    return '<div class="insight-item">' + insight.text + ' <span class="insight-strong">' + escapeHtml(insight.highlight) + '</span>'
       + ' <span>CHF ' + formatChf(insight.price, 2) + '/kWh</span> <span class="insight-badge">' + badge + '</span></div>';
   }).join('');
 }
@@ -1865,8 +1881,8 @@ function renderYearGrid() {
     + '</div><span class="year-legend-label">' + maxCount + '× am Tag</span>');
 
   const yearCharges = allCharges.filter(c => c.year === year);
-  setHtml('yearGridSub', '<span style="color:' + CHART_COLORS.weekday + '">' + yearCharges.length + ' Ladungen an '
-    + Object.keys(perDay).length + ' Tagen · ' + formatNumber(sumKwh(yearCharges), 0) + ' kWh im Jahr ' + year + '</span>');
+  setHtml('yearGridSub', '<span style="color:' + CHART_COLORS.weekday + '">' + countLabel(yearCharges.length, 'Ladung', 'Ladungen') + ' an '
+    + countLabel(Object.keys(perDay).length, 'Tag', 'Tagen') + ' · ' + formatNumber(sumKwh(yearCharges), 0) + ' kWh im Jahr ' + year + '</span>');
 }
 
 // Monatsname über der Spalte, in der der Monat beginnt
@@ -1950,13 +1966,13 @@ function renderYearComparisonChart() {
           pointStyle: 'circle', font: { size: 11 }, color: isDarkMode() ? '#94a3b8' : '#64748b' } },
         tooltip: { callbacks: { label: ctx => {
           if (ctx.raw === null) return null;
-          if (metric === 'count') return ' ' + ctx.dataset.label + ': ' + ctx.raw + ' Ladevorgänge';
+          if (metric === 'count') return ' ' + ctx.dataset.label + ': ' + countLabel(ctx.raw, 'Ladevorgang', 'Ladevorgänge');
           if (metric === 'cost') return ' ' + ctx.dataset.label + ': CHF ' + formatChf(ctx.raw, 0);
           return ' ' + ctx.dataset.label + ': ' + formatNumber(ctx.raw, 1) + ' kWh';
         } } }
       },
-      scales: { x: categoryAxis(), y: valueAxis(value =>
-        metric === 'cost' ? 'CHF ' + value : (metric === 'kwh' ? value + ' kWh' : value)) }
+      scales: { x: categoryAxis(), y: metric === 'count' ? countAxis()
+        : valueAxis(value => metric === 'cost' ? 'CHF ' + value : value + ' kWh') }
     })
   });
 }
@@ -2004,7 +2020,7 @@ function tableRowHtml(charge, index, monthOrder) {
   const rowClass = monthOrder.indexOf(charge.monthKey) % 2 === 0 ? 'month-even' : 'month-odd';
   return '<tr class="' + rowClass + '" data-idx="' + index + '" title="Für Details antippen">'
     + '<td>' + formatDate(charge.date) + '</td>'
-    + '<td><span class="badge badge-green">' + charge.loc + '</span></td>'
+    + '<td><span class="badge badge-green">' + escapeHtml(charge.loc) + '</span></td>'
     + '<td>' + formatNumber(charge.kwh, 2) + '</td>'
     + '<td>CHF ' + formatChf(charge.total) + '</td>'
     + '<td>CHF ' + formatChf(pricePerKwh(charge), 2) + '</td>'
@@ -2021,15 +2037,15 @@ function renderTable(charges) {
     visibleTableRows = [];
     setText('tableCount', '0 Treffer');
     setHtml('tableBody', '<tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon">🔍</div>Keine Treffer'
-      + (tableSearch ? ' für „' + tableSearch + '"' : ' in diesem Zeitraum') + '</div></td></tr>');
+      + (tableSearch ? ' für „' + escapeHtml(tableSearch) + '“' : ' in diesem Zeitraum') + '</div></td></tr>');
     return;
   }
 
   // Nur die Standardansicht wird gekürzt; wer sucht oder sortiert, will alles sehen
   const isDefaultView = tableSortBy === 'date' && tableSortDir === 'desc' && !tableSearch
-    && filterMonths !== 1 && filterMonths !== 3;
+    && filterMonths !== 1 && filterMonths !== 3 && sorted.length > 15;
   const rows = isDefaultView ? sorted.slice(0, 15) : sorted;
-  setText('tableCount', isDefaultView ? charges.length + ' Einträge total, erste 15 angezeigt' : sorted.length + ' Einträge');
+  setText('tableCount', isDefaultView ? charges.length + ' Einträge total, erste 15 angezeigt' : countLabel(sorted.length, 'Eintrag', 'Einträge'));
 
   const monthOrder = [];
   rows.forEach(charge => { if (!monthOrder.includes(charge.monthKey)) monthOrder.push(charge.monthKey); });
@@ -2082,9 +2098,10 @@ function closeDetail() {
 
 function saveOdometer() {
   try { localStorage.setItem(STORAGE_KEYS.odometer, el('odometerInput').value); } catch (_) {}
-  if (allCharges.length) {
-    renderKpiCards(getVisibleCharges());
-    renderSavingsCard(getVisibleCharges());
+  const charges = getVisibleCharges();
+  if (charges.length) {
+    renderKpiCards(charges);
+    renderSavingsCard(charges);
   }
 }
 
