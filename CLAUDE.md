@@ -96,7 +96,7 @@ Jahresraster und Jahresvergleich hängen bewusst **nicht** am Zeitfilter.
 - `allCharges` — geparste Ladevorgänge, Master. Filter-unabhängig.
 - `filterMonths` (1/3/6/12/null), `filterYear` (Zahl/null), `periodOffset` (Monate zurück), `monthlyCountFilter` (hebt Monate mit genau N Ladungen hervor)
 - `yearGridYear` (Jahr im Jahresraster), `yearComparisonMetric` (`'count' | 'cost' | 'kwh'`)
-- `tableSortBy` (`'date' | 'loc' | 'kwh' | 'cost' | 'price' | 'day' | 'time'`), `tableSortDir` (`'asc' | 'desc'`), `tableSearch` (String), `visibleTableRows` (Basis für die Detailansicht)
+- `tableSortBy` (`'date' | 'loc' | 'kwh' | 'cost' | 'price' | 'day' | 'time'`), `tableSortDir` (`'asc' | 'desc'`), `tableSearch` (String), `visibleTableRows` (Basis für die Detailansicht), `tableShowAll` (Knopf „Alle anzeigen“ unter der Tabelle)
 - `charts` — { chartId → Chart.js-Instanz }, wird von `destroyChart` verwaltet.
 - `STORAGE_KEYS` — alle localStorage-Schlüssel an einer Stelle.
 
@@ -154,7 +154,8 @@ Spalten aus dem Sheet: `ChargeStartDateTime`, `SiteLocationName`, `QuantityBase`
 - **KPI-Kacheln:** 3 nebeneinander, unter 900px 2, unter 640px (Handy hochkant) je eine Kachel pro Zeile.
 - **KPI-Zusatzinfos:** In derselben Zeile wie der Wert (via `.kpi-value-row`), NIE als separate Zeile oder eigene Kachel.
 - **Zeitfilter:** 1M/3M/6M/1J/Alle + dynamisch generierte Jahres-Buttons (aus `uniqueYears(allCharges)`).
-- **Bei 1M-Filter:** Die drei Reihe-2-Diagramme zeigen Einzelladevorgänge statt Monatswerte. Ladevorgänge-Chart wird zum Kalender-Overlay.
+- **Bei 1M-Filter:** Die drei Reihe-2-Diagramme zeigen Einzelladevorgänge statt Monatswerte. Ladevorgänge-Chart wird zum Kalender-Overlay, „Kosten pro Monat“ heisst dann „Kosten und Energie pro Ladung“.
+- **Kosten nach Standort:** Die 8 teuersten Standorte einzeln (`MAX_LOCATIONS`), der Rest als graues „Übrige (n)“.
 
 ## Bekannte Gotchas / Stolpersteine
 

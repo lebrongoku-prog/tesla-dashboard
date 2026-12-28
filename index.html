@@ -378,6 +378,12 @@
   tbody tr.month-even:hover { background: var(--row-even-hover); }
   tbody tr.month-odd:hover { background: var(--row-odd-hover); }
 
+  .table-more {
+    display: block; margin: 14px auto 0; padding: 7px 16px; border-radius: 8px; border: 1.5px solid var(--border);
+    background: var(--btn-bg); color: var(--text-control); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .table-more:hover { border-color: var(--accent); color: var(--accent); }
+
   .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
   .badge-blue { background: #eff6ff; color: #3b82f6; }
   .badge-green { background: #f0fdf4; color: #16a34a; }
@@ -518,7 +524,7 @@
   </div>
   <div class="charts-row">
     <div class="chart-card"><div class="chart-header"><div class="chart-title-row"><div class="chart-title" id="countChartTitle">Ladevorgänge pro Monat</div><select id="countFilter" class="card-select" onchange="setMonthlyCountFilter(this.value)"><option value="">Alle</option></select></div><div class="chart-sub" id="chartCountSub"></div></div><div class="chart-wrap"><canvas id="chartCount"></canvas></div></div>
-    <div class="chart-card"><div class="chart-header"><div class="chart-title">Kosten pro Monat</div><div class="chart-sub" id="chartCostSub"></div></div><div class="chart-wrap"><canvas id="chartCost"></canvas></div></div>
+    <div class="chart-card"><div class="chart-header"><div class="chart-title" id="costChartTitle">Kosten pro Monat</div><div class="chart-sub" id="chartCostSub"></div></div><div class="chart-wrap"><canvas id="chartCost"></canvas></div></div>
     <div class="chart-card"><div class="chart-header"><div class="chart-title">Kosten pro Ladung</div><div class="chart-sub" id="chartCostPerChargeSub"></div></div><div class="chart-wrap"><canvas id="chartCostPerCharge"></canvas></div></div>
   </div>
   <div class="charts-row two-columns">
@@ -600,6 +606,7 @@
         <tbody id="tableBody"></tbody>
       </table>
     </div>
+    <button class="table-more" id="tableMore" onclick="toggleTableRows()" style="display:none"></button>
   </div>
 </div>
 <div class="detail-overlay" id="detailOverlay" onclick="closeDetail()">
@@ -652,7 +659,9 @@ const WEEKDAYS_LONG = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Sa
 const MONTHS_SHORT = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 const COLORS = ['#3b82f6','#22c55e','#a855f7','#f97316','#06b6d4','#ef4444','#eab308','#ec4899','#14b8a6','#8b5cf6'];
 
-const CHART_COLORS = { count: '#06b6d4', cost: '#22c55e', weekday: '#3b82f6', average: '#f97316' };
+const CHART_COLORS = { count: '#06b6d4', cost: '#22c55e', weekday: '#3b82f6', average: '#f97316', rest: '#94a3b8' };
+const MAX_LOCATIONS = 8;                  // weitere Standorte werden zu „Übrige“ zusammengefasst
+const TABLE_PREVIEW_ROWS = 15;
 
 // ── Zustand ────────────────────────────────────────────────────────
 let accessToken = null;
@@ -671,6 +680,7 @@ let yearComparisonMetric = 'count';
 let tableSortBy = 'date';
 let tableSortDir = 'desc';
 let tableSearch = '';
+let tableShowAll = false;          // Standardansicht ungekürzt zeigen
 let visibleTableRows = [];         // aktuell gerenderte Zeilen, Basis für die Detailansicht
 
 // ── DOM-Kurzhelfer ─────────────────────────────────────────────────
@@ -1226,7 +1236,7 @@ function renderKpiCards(charges) {
   setText('kpiCost', 'CHF ' + formatChf(totalCost, 0));
   setText('kpiCostSub', 'Ø CHF ' + formatChf(totalCost / count) + ' / Ladung' + costPerKm);
   setText('kpiAvgPrice', 'CHF ' + formatChf(avgPrice, 2));
-  setText('kpiAvgPriceSub', 'Gesamtdurchschnitt');
+  setText('kpiAvgPriceSub', 'Ø im Zeitraum');
 
   renderKpiTrends(charges);
 }
@@ -1542,6 +1552,7 @@ function renderChargeCountBars(charges) {
 
 function renderCostChart(charges) {
   destroyChart('cost');
+  setText('costChartTitle', filterMonths === 1 ? 'Kosten und Energie pro Ladung' : 'Kosten pro Monat');
   if (filterMonths === 1) renderCostPerChargeChart(charges);
   else renderCostPerMonthChart(charges);
 }
@@ -1715,15 +1726,24 @@ function renderLocationChart(charges) {
   destroyChart('loc');
   const costPerLocation = {};
   charges.forEach(c => { costPerLocation[c.loc] = (costPerLocation[c.loc] || 0) + c.total; });
-  const entries = Object.entries(costPerLocation).sort((a, b) => b[1] - a[1]);
+  const locations = Object.entries(costPerLocation).sort((a, b) => b[1] - a[1]);
+  // Ein einzelner weiterer Standort wird normal aufgeführt, „Übrige (1)“ brächte nichts
+  const grouped = locations.length > MAX_LOCATIONS + 1;
+  const entries = grouped ? locations.slice(0, MAX_LOCATIONS) : locations;
+  const colors = entries.map((entry, i) => COLORS[i]);
+  if (grouped) {
+    const rest = locations.slice(MAX_LOCATIONS);
+    entries.push(['Übrige (' + rest.length + ')', sumBy(rest, e => e[1])]);
+    colors.push(CHART_COLORS.rest);
+  }
   const values = entries.map(e => roundTo(e[1], 2));
   const total = values.reduce((a, b) => a + b, 0);
 
-  setText('chartLocSub', countLabel(entries.length, 'Standort', 'Standorte'));
+  setText('chartLocSub', countLabel(locations.length, 'Standort', 'Standorte'));
   charts.loc = new Chart(el('chartLoc').getContext('2d'), {
     type: 'doughnut',
     data: { labels: entries.map(e => e[0]),
-      datasets: [{ data: values, backgroundColor: COLORS.slice(0, entries.length), borderWidth: 2,
+      datasets: [{ data: values, backgroundColor: colors, borderWidth: 2,
         borderColor: isDarkMode() ? '#1e293b' : '#ffffff' }] },   // Kartenfarbe, wirkt als Lücke
     options: chartOptions({
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx =>
@@ -1732,8 +1752,8 @@ function renderLocationChart(charges) {
     })
   });
 
-  setHtml('locLegend', entries.slice(0, 8).map((entry, i) =>
-    '<div class="legend-item"><div class="legend-dot" style="background:' + COLORS[i % COLORS.length] + '"></div>' +
+  setHtml('locLegend', entries.map((entry, i) =>
+    '<div class="legend-item"><div class="legend-dot" style="background:' + colors[i] + '"></div>' +
     '<span class="legend-name" title="' + escapeHtml(entry[0]) + '">' + escapeHtml(entry[0]) + '</span>' +
     '<span class="legend-value">CHF ' + formatChf(entry[1], 0) + '</span></div>'
   ).join(''));
@@ -2066,6 +2086,13 @@ function tableRowHtml(charge, index, monthOrder) {
     + '<td>' + formatTime(charge.date) + '</td></tr>';
 }
 
+function toggleTableRows() {
+  tableShowAll = !tableShowAll;
+  renderTable(getVisibleCharges());
+  // Beim Einklappen wird die Seite viel kürzer; zurück zum Tabellenanfang statt ans Seitenende
+  if (!tableShowAll) document.querySelector('.table-card').scrollIntoView({ block: 'start' });
+}
+
 function renderTable(charges) {
   const filtered = tableSearch ? charges.filter(c => matchesSearch(c, tableSearch)) : charges;
   const sorted = sortCharges(filtered);
@@ -2073,6 +2100,7 @@ function renderTable(charges) {
 
   if (!sorted.length) {
     visibleTableRows = [];
+    el('tableMore').style.display = 'none';
     setText('tableCount', '0 Treffer');
     setHtml('tableBody', '<tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon">🔍</div>Keine Treffer'
       + (tableSearch ? ' für „' + escapeHtml(tableSearch) + '“' : ' in diesem Zeitraum') + '</div></td></tr>');
@@ -2080,10 +2108,13 @@ function renderTable(charges) {
   }
 
   // Nur die Standardansicht wird gekürzt; wer sucht oder sortiert, will alles sehen
-  const isDefaultView = tableSortBy === 'date' && tableSortDir === 'desc' && !tableSearch
-    && filterMonths !== 1 && filterMonths !== 3 && sorted.length > 15;
-  const rows = isDefaultView ? sorted.slice(0, 15) : sorted;
-  setText('tableCount', isDefaultView ? charges.length + ' Einträge total, erste 15 angezeigt' : countLabel(sorted.length, 'Eintrag', 'Einträge'));
+  const canShorten = tableSortBy === 'date' && tableSortDir === 'desc' && !tableSearch
+    && filterMonths !== 1 && filterMonths !== 3 && sorted.length > TABLE_PREVIEW_ROWS;
+  const shortened = canShorten && !tableShowAll;
+  const rows = shortened ? sorted.slice(0, TABLE_PREVIEW_ROWS) : sorted;
+  setText('tableCount', shortened ? sorted.length + ' Einträge total, erste ' + TABLE_PREVIEW_ROWS + ' angezeigt' : countLabel(sorted.length, 'Eintrag', 'Einträge'));
+  el('tableMore').style.display = canShorten ? '' : 'none';
+  setText('tableMore', tableShowAll ? 'Weniger anzeigen' : 'Alle ' + sorted.length + ' anzeigen');
 
   const monthOrder = [];
   rows.forEach(charge => { if (!monthOrder.includes(charge.monthKey)) monthOrder.push(charge.monthKey); });
@@ -2250,6 +2281,13 @@ el('tableBody').addEventListener('click', event => {
 
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeDetail();
+});
+
+// Chart.js übernimmt neue Breiten (Handy drehen, Fenster ändern) nicht immer zuverlässig
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => Object.values(charts).forEach(chart => chart.resize()), 150);
 });
 
 restoreSettings();
